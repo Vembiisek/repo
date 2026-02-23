@@ -1,0 +1,34 @@
+{
+  "skills": [
+    {
+      "name": "Serato DJ",
+      "icon": "fas fa-music"
+    },
+    {
+      "name": "Axiom",
+      "icon": "fas fa-keyboard"
+    },
+    {
+      "name": "Python",
+      "icon": "fas fa-python"
+    },
+    {
+      "name": "Project Management",
+      "icon": "fas fa-tasks"
+    }
+  ],
+  "interests": [
+    {
+      "title": "🎵 Práce s hudbou",
+      "description": "Passion pro DJing a tvorbu hudby"
+    },
+    {
+      "title": "💻 Otevřený software",
+      "description": "Příspěvky a vývoj open-source projektů"
+    },
+    {
+      "title": "🤖 Umělá inteligence",
+      "description": "Zkoumání možností AI a machine learning"
+    }
+  ]
+}

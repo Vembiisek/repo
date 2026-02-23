@@ -1,0 +1,446 @@
+    <!DOCTYPE html>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/css/lightbox.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/lightbox2/2.11.3/js/lightbox.min.js"></script>
+    <script>
+        const skillsData = {
+            'serato': {
+                title: 'Serato DJ',
+                description: 'Serato je profesionální software pro DJing. Umožňuje mixování hudby, scratch techniky a vytváření unikátních zvukových efektů.',
+                content: `
+                    <h3>Co je Serato DJ?</h3>
+                    <p>Serato DJ je průmyslový standard pro profesionální DJe. Poskytuje intuitivní rozhraní pro přehrávání a mixování hlasů.</p>
+                    <h4>Klíčové funkce:</h4>
+                    <ul>
+                        <li>Mixování více skladeb</li>
+                        <li>Scratch efekty</li>
+                        <li>Real-time effects (reverb, echo)</li>
+                        <li>Video mixing</li>
+                    </ul>
+                    <div class="media-grid">
+                        <a href="https://via.placeholder.com/400x300?text=Serato+Interface" data-lightbox="serato" class="media-item">
+                            <img src="https://via.placeholder.com/200x150?text=Serato+Interface" alt="Serato">
+                        </a>
+                        <a href="https://via.placeholder.com/400x300?text=DJ+Mixing" data-lightbox="serato" class="media-item">
+                            <img src="https://via.placeholder.com/200x150?text=DJ+Mixing" alt="Mixing">
+                        </a>
+                    </div>
+                `
+            },
+            'axiom': {
+                title: 'Axiom',
+                description: 'Axiom je MIDI kontrolér od Native Instruments pro professores vytváření hudby.',
+                content: `
+                    <h3>Axiom MIDI Controller</h3>
+                    <p>Axiom je všestranný MIDI kontrolér s dotykovými pády, fádry a rotačními knoflíky.</p>
+                    <h4>Použití:</h4>
+                    <ul>
+                        <li>MIDI kontrola v DAW (Ableton, FL Studio)</li>
+                        <li>Tvorba beatů a hraní nástrojů</li>
+                        <li>Live performance</li>
+                    </ul>
+                    <div class="media-grid">
+                        <a href="https://via.placeholder.com/400x300?text=Axiom+Controller" data-lightbox="axiom" class="media-item">
+                            <img src="https://via.placeholder.com/200x150?text=Axiom+Controller" alt="Axiom">
+                        </a>
+                    </div>
+                `
+            },
+            'python': {
+                title: 'Python',
+                description: 'Python je moderní programovací jazyk s širokým spektrem aplikací.',
+                content: `
+                    <h3>Python Programming</h3>
+                    <p>Python je jeden z nejpopulárnějších jazyků pro web development, data science a AI.</p>
+                    <h4>Moje projekty:</h4>
+                    <ul>
+                        <li>Web scraping</li>
+                        <li>Data analýza</li>
+                        <li>Automatizace úloh</li>
+                        <li>Bot development</li>
+                    </ul>
+                    <div class="media-grid">
+                        <a href="https://via.placeholder.com/400x300?text=Python+Code" data-lightbox="python" class="media-item">
+                            <img src="https://via.placeholder.com/200x150?text=Python+Code" alt="Python">
+                        </a>
+                    </div>
+                `
+            },
+            'pm': {
+                title: 'Project Management',
+                description: 'Řízení projektů a vedení týmu k dosažení cílů.',
+                content: `
+                    <h3>Project Management</h3>
+                    <p>Zkušenosti s agile metodologií a řízením projektů.</p>
+                    <h4>Nástroje a metody:</h4>
+                    <ul>
+                        <li>Agile/Scrum</li>
+                        <li>Kanban boards</li>
+                        <li>Trello, Jira</li>
+                        <li>Ganttovy diagramy</li>
+                    </ul>
+                `
+            }
+        };
+
+        async function loadProfileData() {
+            try {
+                const response = await fetch('profile.json');
+                const data = await response.json();
+                
+                // Load skills
+                const skillsContainer = document.querySelector('.skills');
+                if (skillsContainer && data.skills) {
+                    data.skills.forEach(skill => {
+                        const skillTag = document.createElement('div');
+                        skillTag.className = 'skill-tag';
+                        skillTag.innerHTML = `<i class="${skill.icon}"></i> ${skill.name}`;
+                        skillsContainer.appendChild(skillTag);
+                    });
+                }
+                
+                // Load interests
+                const interestsContainer = document.querySelector('.interests');
+                if (interestsContainer && data.interests) {
+                    data.interests.forEach(interest => {
+                        const interestCard = document.createElement('div');
+                        interestCard.className = 'interest-card';
+                        interestCard.innerHTML = `<h3>${interest.title}</h3><p>${interest.description}</p>`;
+                        interestsContainer.appendChild(interestCard);
+                    });
+                }
+                
+                // Attach event listeners to skill tags
+                const skillTags = document.querySelectorAll('.skill-tag');
+                skillTags.forEach(tag => {
+                    tag.style.cursor = 'pointer';
+                    tag.addEventListener('click', function(e) {
+                        e.stopPropagation();
+                        const skillKey = this.textContent.toLowerCase().includes('serato') ? 'serato' :
+                                        this.textContent.toLowerCase().includes('axiom') ? 'axiom' :
+                                        this.textContent.toLowerCase().includes('python') ? 'python' : 'pm';
+                        openSkillModal(skillKey);
+                    });
+                });
+            } catch (error) {
+                console.error('Chyba při načítání profile.json:', error);
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', loadProfileData);
+
+        function openSkillModal(skillKey) {
+            const skill = skillsData[skillKey];
+            const modal = document.createElement('div');
+            modal.className = 'skill-modal';
+            modal.innerHTML = `
+                <div class="skill-modal-content">
+                    <button class="modal-close">&times;</button>
+                    <h2>${skill.title}</h2>
+                    <div class="modal-body">${skill.content}</div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+            modal.style.display = 'block';
+            
+            modal.querySelector('.modal-close').addEventListener('click', () => {
+                modal.remove();
+            });
+            modal.addEventListener('click', (e) => {
+                if(e.target === modal) modal.remove();
+            });
+            
+            Lightbox.init();
+        }
+    </script>
+    <style>
+        .skill-modal {
+            display: none;
+            position: fixed;
+            z-index: 1000;
+            left: 0;
+            top: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0,0,0,0.5);
+            overflow: auto;
+        }
+        .skill-modal-content {
+            background-color: white;
+            margin: 5% auto;
+            padding: 2rem;
+            border-radius: 10px;
+            max-width: 700px;
+            position: relative;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+        .modal-close {
+            position: absolute;
+            right: 1rem;
+            top: 1rem;
+            background: none;
+            border: none;
+            font-size: 2rem;
+            cursor: pointer;
+            color: #667eea;
+        }
+        .media-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin: 1.5rem 0;
+        }
+        .media-item img {
+            width: 100%;
+            border-radius: 8px;
+            cursor: pointer;
+        }
+    </style>
+    <html>
+    <meta name="description" content="Portfolio s interaktivními dovednostmi">
+    <script>
+        // Particle animation effect
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.createElement('canvas');
+            canvas.style.position = 'fixed';
+            canvas.style.top = '0';
+            canvas.style.left = '0';
+            canvas.style.pointerEvents = 'none';
+            canvas.style.zIndex = '1';
+            document.body.appendChild(canvas);
+
+            const ctx = canvas.getContext('2d');
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+
+            const particles = [];
+
+            class Particle {
+                constructor(x, y) {
+                    this.x = x;
+                    this.y = y;
+                    this.size = Math.random() * 3 + 2;
+                    this.speedX = Math.random() * 2 - 1;
+                    this.speedY = Math.random() * 2 - 1;
+                    this.opacity = 1;
+                }
+                update() {
+                    this.x += this.speedX;
+                    this.y += this.speedY;
+                    this.opacity -= 0.02;
+                }
+                draw() {
+                    ctx.fillStyle = `rgba(102, 126, 234, ${this.opacity})`;
+                    ctx.beginPath();
+                    ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+
+            document.addEventListener('mousemove', function(e) {
+                if (Math.random() > 0.8) {
+                    particles.push(new Particle(e.x, e.y));
+                }
+            });
+
+            function animate() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                for (let i = particles.length - 1; i >= 0; i--) {
+                    particles[i].update();
+                    particles[i].draw();
+                    if (particles[i].opacity <= 0) {
+                        particles.splice(i, 1);
+                    }
+                }
+                requestAnimationFrame(animate);
+            }
+
+            window.addEventListener('resize', () => {
+                canvas.width = window.innerWidth;
+                canvas.height = window.innerHeight;
+            });
+
+            animate();
+
+            // Easter egg - click counter
+            let clickCount = 0;
+            document.addEventListener('click', function() {
+                clickCount++;
+                if (clickCount === 10) {
+                    alert('🎉 Gratuluji! Našel jsi easter egg!');
+                    clickCount = 0;
+                }
+            });
+        });
+    </script>
+    <html lang="cs">
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>Moje Portfolio</title>
+        <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+        <style>
+            * {
+                margin: 0;
+                padding: 0;
+                box-sizing: border-box;
+            }
+            body {
+                font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+                line-height: 1.6;
+                color: #333;
+                background: #f5f5f5;
+            }
+            header {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 3rem 2rem;
+                text-align: center;
+                position: relative;
+            }
+            header h1 {
+                font-size: 2.5rem;
+                margin-bottom: 0.5rem;
+            }
+            .profile-img {
+                width: 150px;
+                height: 150px;
+                border-radius: 50%;
+                border: 4px solid white;
+                margin-bottom: 1rem;
+                object-fit: cover;
+            }
+            .container {
+                max-width: 900px;
+                margin: 0 auto;
+                padding: 2rem;
+            }
+            section {
+                margin: 2rem 0;
+                padding: 2rem;
+                border-radius: 10px;
+                background: white;
+                box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+                border-left: 4px solid #667eea;
+            }
+            section h2 {
+                color: #667eea;
+                margin-bottom: 1.5rem;
+                font-size: 1.8rem;
+                display: flex;
+                align-items: center;
+                gap: 0.5rem;
+            }
+            .skills {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 1rem;
+            }
+            .skill-tag {
+                background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                color: white;
+                padding: 1rem;
+                border-radius: 10px;
+                text-align: center;
+                box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+                transition: transform 0.3s;
+            }
+            .skill-tag:hover {
+                transform: translateY(-5px);
+            }
+            .interests {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+                gap: 1rem;
+            }
+            .interest-card {
+                background: linear-gradient(135deg, #667eea15 0%, #764ba215 100%);
+                padding: 1.5rem;
+                border-radius: 10px;
+                border-left: 4px solid #667eea;
+            }
+            .contact-links {
+                display: flex;
+                gap: 1rem;
+                flex-wrap: wrap;
+            }
+            .contact-links a {
+                display: inline-flex;
+                align-items: center;
+                gap: 0.5rem;
+                background: #667eea;
+                color: white;
+                padding: 0.8rem 1.5rem;
+                border-radius: 25px;
+                text-decoration: none;
+                transition: background 0.3s;
+            }
+            .contact-links a:hover {
+                background: #764ba2;
+            }
+            footer {
+                background: linear-gradient(135deg, #333 0%, #555 100%);
+                color: white;
+                text-align: center;
+                padding: 2rem;
+                margin-top: 2rem;
+            }
+            ul {
+                list-style: none;
+            }
+            ul li {
+                padding: 0.5rem 0;
+                padding-left: 1.5rem;
+                position: relative;
+            }
+            ul li:before {
+                content: "▸";
+                position: absolute;
+                left: 0;
+                color: #667eea;
+            }
+        </style>
+    </head>
+    <body>
+        <header>
+            <img src="https://via.placeholder.com/150" alt="Profil" class="profile-img">
+            <h1>Martin Vymlátil</h1>
+            <p>student IT na průmyslové škole</p>
+        </header>
+
+        <div class="container">
+            <section>
+                <h2><i class="fas fa-user"></i> O mně</h2>
+                <p>Jsem student IT oboru se zájmem o hudbu, otevřený software a umělou inteligenci. Mám zkušenosti s DJingem a programováním v Pythonu.</p>
+            </section>
+
+            <section>
+                <h2><i class="fas fa-star"></i> Mé dovednosti</h2>
+                <div class="skills">
+                </div>
+            </section>
+
+            <section>
+                <h2><i class="fas fa-heart"></i> Zájmy</h2>
+                <div class="interests">
+                </div>
+            </section>
+
+            <section>
+                <h2><i class="fas fa-envelope"></i> Kontakt</h2>
+                <div class="contact-links">
+                    <a href="mailto:martinvymlatil1@seznam.cz"><i class="fas fa-envelope"></i> Email</a>
+                    <a href="https://linkedin.com" target="_blank"><i class="fab fa-linkedin"></i> LinkedIn</a>
+                    <a href="https://github.com" target="_blank"><i class="fab fa-github"></i> GitHub</a>
+                </div>
+            </section>
+        </div>
+
+        <footer>
+            <p>&copy; 2026 Martin Vymlátil. Všechna práva vyhrazena.</p>
+        </footer>
+    </body>
+    </html>
+    </footer>
+</body>
+</html>
