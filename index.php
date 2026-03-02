@@ -7,6 +7,18 @@ $profile = $json ? json_decode($json, true) : [];
 $name = $profile['name'] ?? '';
 $skills = $profile['skills'] ?? [];
 $interests = $profile['interests'] ?? [];
+
+// sort items alphabetically for consistent order
+if (!empty($skills)) {
+    usort($skills, function($a, $b) {
+        return strcmp($a['name'] ?? '', $b['name'] ?? '');
+    });
+}
+if (!empty($interests)) {
+    usort($interests, function($a, $b) {
+        return strcmp($a['title'] ?? '', $b['title'] ?? '');
+    });
+}
 ?>
 <!DOCTYPE html>
 <html lang="cs">
