@@ -51,6 +51,8 @@ if (!empty($interests)) {
                 <li><?php echo htmlspecialchars($skill['name']); ?></li>
             <?php endforeach; ?>
         </ul>
+    <?php else: ?>
+        <p><em>Žádné dovednosti není k dispozici.</em></p>
     <?php endif; ?>
 
     <?php if (!empty($interests)): ?>
@@ -60,6 +62,8 @@ if (!empty($interests)) {
                 <li><strong><?php echo htmlspecialchars($interest['title']); ?></strong>: <?php echo htmlspecialchars($interest['description']); ?></li>
             <?php endforeach; ?>
         </ul>
+    <?php else: ?>
+        <p><em>Žádné zájmy ani projekty nejsou k dispozici.</em></p>
     <?php endif; ?>
 </body>
 </html>
