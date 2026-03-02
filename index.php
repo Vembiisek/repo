@@ -13,6 +13,12 @@ $interests = $profile['interests'] ?? [];
 <head>
     <meta charset="UTF-8">
     <title>Profil</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 2rem; }
+        h1 { color: #333; }
+        ul { list-style-type: disc; margin-left: 1.5rem; }
+        li { margin: 0.3rem 0; }
+    </style>
 </head>
 <body>
     <h1><?php echo htmlspecialchars($name); ?></h1>
