@@ -1,16 +1,18 @@
 <?php
-// Load and decode profile data
-$json = @file_get_contents('profile.json');
-if ($json === false) {
-    // missing file
-    $profile = [];
-} else {
-    $profile = json_decode($json, true);
-    if (json_last_error() !== JSON_ERROR_NONE) {
-        // invalid JSON
-        $profile = [];
+// helper to load and validate profile data
+function loadProfile(): array {
+    $json = @file_get_contents('profile.json');
+    if ($json === false) {
+        return [];
     }
+    $data = json_decode($json, true);
+    if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
+        return [];
+    }
+    return $data;
 }
+
+$profile = loadProfile();
 
 // provide defaults using null coalescing
 $name = $profile['name'] ?? '';
