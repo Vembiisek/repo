@@ -1,7 +1,16 @@
 <?php
 // Load and decode profile data
 $json = @file_get_contents('profile.json');
-$profile = $json ? json_decode($json, true) : [];
+if ($json === false) {
+    // missing file
+    $profile = [];
+} else {
+    $profile = json_decode($json, true);
+    if (json_last_error() !== JSON_ERROR_NONE) {
+        // invalid JSON
+        $profile = [];
+    }
+}
 
 // provide defaults using null coalescing
 $name = $profile['name'] ?? '';
