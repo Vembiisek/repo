@@ -1,11 +1,12 @@
 <?php
 // Load and decode profile data
-$json = file_get_contents('profile.json');
-$profile = json_decode($json, true);
+$json = @file_get_contents('profile.json');
+$profile = $json ? json_decode($json, true) : [];
 
-$name = isset($profile['name']) ? $profile['name'] : '';
-$skills = isset($profile['skills']) ? $profile['skills'] : [];
-$interests = isset($profile['interests']) ? $profile['interests'] : [];
+// provide defaults using null coalescing
+$name = $profile['name'] ?? '';
+$skills = $profile['skills'] ?? [];
+$interests = $profile['interests'] ?? [];
 ?>
 <!DOCTYPE html>
 <html lang="cs">
