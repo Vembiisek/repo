@@ -1,149 +1,112 @@
 <?php
 session_start();
 
-// Helper to load and validate profile data
-function loadProfile(): array {
-    $json = @file_get_contents('profile.json');
-    if ($json === false) {
-        return [];
-    }
-    $data = json_decode($json, true);
-    if (json_last_error() !== JSON_ERROR_NONE || !is_array($data)) {
-        return [];
-    }
-    return $data;
-}
-
-// Helper to save profile data
-function saveProfile(array $profile): bool {
-    $json = json_encode($profile, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
-    return file_put_contents('profile.json', $json) !== false;
-}
-
-// Helper to check if interest exists (case-insensitive)
-function interestExists(array $interests, string $title, ?int $excludeIndex = null): bool {
-    foreach ($interests as $index => $interest) {
-        if ($excludeIndex !== null && $index === $excludeIndex) {
-            continue;
-        }
-        if (strtolower($interest['title']) === strtolower($title)) {
-            return true;
-        }
-    }
-    return false;
+// Database connection and initialization
+try {
+    $db = new PDO("sqlite:profile.db");
+    $db->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);
+    
+    // Create table if it doesn't exist
+    $db->exec("
+        CREATE TABLE IF NOT EXISTS interests (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            name TEXT NOT NULL UNIQUE
+        )
+    ");
+} catch (PDOException $e) {
+    $_SESSION['message'] = 'Chyba při připojení k databázi: ' . $e->getMessage();
+    $_SESSION['messageType'] = 'error';
 }
 
 // Process form submissions using PRG pattern
-if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    // Handle adding new interest
-    if (isset($_POST['action']) && $_POST['action'] === 'add') {
-        $newInterest = trim($_POST['new_interest'] ?? '');
-        
-        if (empty($newInterest)) {
-            $_SESSION['message'] = 'Pole nesmí být prázdné.';
-            $_SESSION['messageType'] = 'error';
-        } else {
-            $profile = loadProfile();
-            $interests = $profile['interests'] ?? [];
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($db)) {
+    try {
+        // Handle adding new interest
+        if (isset($_POST['action']) && $_POST['action'] === 'add') {
+            $newInterest = trim($_POST['new_interest'] ?? '');
             
-            if (interestExists($interests, $newInterest)) {
-                $_SESSION['message'] = 'Tento zájem už existuje.';
+            if (empty($newInterest)) {
+                $_SESSION['message'] = 'Pole nesmí být prázdné.';
                 $_SESSION['messageType'] = 'error';
             } else {
-                $profile['interests'][] = [
-                    'title' => $newInterest,
-                    'description' => ''
-                ];
+                // Use prepared statement to prevent SQL injection
+                $stmt = $db->prepare("INSERT INTO interests (name) VALUES (?)");
+                $stmt->execute([$newInterest]);
                 
-                if (saveProfile($profile)) {
-                    $_SESSION['message'] = 'Zájem byl úspěšně přidán.';
-                    $_SESSION['messageType'] = 'success';
-                } else {
-                    $_SESSION['message'] = 'Chyba při ukládání zájmu.';
-                    $_SESSION['messageType'] = 'error';
-                }
+                $_SESSION['message'] = 'Zájem byl přidán.';
+                $_SESSION['messageType'] = 'success';
             }
         }
-        header('Location: index.php');
-        exit;
-    }
-    
-    // Handle deleting interest
-    if (isset($_POST['action']) && $_POST['action'] === 'delete') {
-        $deleteIndex = (int)($_POST['interest_id'] ?? -1);
         
-        if ($deleteIndex >= 0) {
-            $profile = loadProfile();
-            $interests = $profile['interests'] ?? [];
+        // Handle deleting interest
+        elseif (isset($_POST['action']) && $_POST['action'] === 'delete') {
+            $interestId = (int)($_POST['interest_id'] ?? -1);
             
-            if (isset($interests[$deleteIndex])) {
-                unset($interests[$deleteIndex]);
-                $interests = array_values($interests);
-                $profile['interests'] = $interests;
+            if ($interestId > 0) {
+                $stmt = $db->prepare("DELETE FROM interests WHERE id = ?");
+                $stmt->execute([$interestId]);
                 
-                if (saveProfile($profile)) {
-                    $_SESSION['message'] = 'Zájem byl odstraněn.';
-                    $_SESSION['messageType'] = 'success';
-                } else {
-                    $_SESSION['message'] = 'Chyba při odstraňování zájmu.';
-                    $_SESSION['messageType'] = 'error';
-                }
+                $_SESSION['message'] = 'Zájem byl odstraněn.';
+                $_SESSION['messageType'] = 'success';
             }
         }
-        header('Location: index.php');
-        exit;
-    }
-    
-    // Handle editing interest
-    if (isset($_POST['action']) && $_POST['action'] === 'edit') {
-        $editIndex = (int)($_POST['interest_id'] ?? -1);
-        $editedInterest = trim($_POST['edit_interest'] ?? '');
         
-        if (empty($editedInterest)) {
-            $_SESSION['message'] = 'Pole nesmí být prázdné.';
+        // Handle editing interest
+        elseif (isset($_POST['action']) && $_POST['action'] === 'edit') {
+            $interestId = (int)($_POST['interest_id'] ?? -1);
+            $editedInterest = trim($_POST['edit_interest'] ?? '');
+            
+            if (empty($editedInterest)) {
+                $_SESSION['message'] = 'Pole nesmí být prázdné.';
+                $_SESSION['messageType'] = 'error';
+            } elseif ($interestId > 0) {
+                $stmt = $db->prepare("UPDATE interests SET name = ? WHERE id = ?");
+                $stmt->execute([$editedInterest, $interestId]);
+                
+                $_SESSION['message'] = 'Zájem byl upraven.';
+                $_SESSION['messageType'] = 'success';
+            }
+        }
+    } catch (PDOException $e) {
+        // Handle unique constraint violation (duplicate entry)
+        if ($e->getCode() == '23000') {
+            $_SESSION['message'] = 'Tento zájem už existuje.';
             $_SESSION['messageType'] = 'error';
         } else {
-            $profile = loadProfile();
-            $interests = $profile['interests'] ?? [];
-            
-            if ($editIndex >= 0 && isset($interests[$editIndex])) {
-                if (interestExists($interests, $editedInterest, $editIndex)) {
-                    $_SESSION['message'] = 'Tento zájem už existuje.';
-                    $_SESSION['messageType'] = 'error';
-                } else {
-                    $interests[$editIndex]['title'] = $editedInterest;
-                    $profile['interests'] = $interests;
-                    
-                    if (saveProfile($profile)) {
-                        $_SESSION['message'] = 'Zájem byl upraven.';
-                        $_SESSION['messageType'] = 'success';
-                    } else {
-                        $_SESSION['message'] = 'Chyba při úpravě zájmu.';
-                        $_SESSION['messageType'] = 'error';
-                    }
-                }
-            }
+            $_SESSION['message'] = 'Chyba při zpracování: ' . $e->getMessage();
+            $_SESSION['messageType'] = 'error';
         }
-        header('Location: index.php');
-        exit;
+    }
+    
+    header('Location: index.php');
+    exit;
+}
+
+// Load interests from database
+$interests = [];
+if (isset($db)) {
+    try {
+        $stmt = $db->query("SELECT * FROM interests ORDER BY name ASC");
+        $interests = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    } catch (PDOException $e) {
+        $_SESSION['message'] = 'Chyba při načítání zájmů: ' . $e->getMessage();
+        $_SESSION['messageType'] = 'error';
     }
 }
 
-// Load profile data for display
-$profile = loadProfile();
+// Load other profile data from JSON (if available)
+$profile = [];
+$json = @file_get_contents('profile.json');
+if ($json !== false) {
+    $profile = json_decode($json, true) ?: [];
+}
 $name = $profile['name'] ?? '';
 $skills = $profile['skills'] ?? [];
-$interests = $profile['interests'] ?? [];
 
-// Sort items alphabetically
+// Sort skills alphabetically
 if (!empty($skills)) {
     usort($skills, function($a, $b) {
         return strcmp($a['name'] ?? '', $b['name'] ?? '');
-    });
-}
-if (!empty($interests)) {
-    usort($interests, function($a, $b) {
-        return strcmp($a['title'] ?? '', $b['title'] ?? '');
     });
 }
 
@@ -176,28 +139,25 @@ unset($_SESSION['message'], $_SESSION['messageType']);
     <?php if (!empty($interests)): ?>
         <h2>Zájmy a projekty</h2>
         <div class="interests-container">
-            <?php foreach ($interests as $index => $interest): ?>
+            <?php foreach ($interests as $interest): ?>
                 <div class="interest-item">
                     <div class="interest-title">
-                        <strong><?php echo htmlspecialchars($interest['title']); ?></strong>
-                    </div>
-                    <div class="interest-description">
-                        <?php echo htmlspecialchars($interest['description']); ?>
+                        <strong><?php echo htmlspecialchars($interest['name']); ?></strong>
                     </div>
                     <div class="interest-actions">
                         <form method="POST" style="display: inline;">
                             <input type="hidden" name="action" value="delete">
-                            <input type="hidden" name="interest_id" value="<?php echo $index; ?>">
+                            <input type="hidden" name="interest_id" value="<?php echo htmlspecialchars($interest['id']); ?>">
                             <button type="submit" class="btn-delete">Smazat</button>
                         </form>
-                        <button class="btn-edit" onclick="toggleEditForm(<?php echo $index; ?>)">Upravit</button>
+                        <button class="btn-edit" onclick="toggleEditForm(<?php echo htmlspecialchars($interest['id']); ?>)">Upravit</button>
                     </div>
-                    <form method="POST" class="interest-edit-form" id="edit-form-<?php echo $index; ?>" style="display: none;">
+                    <form method="POST" class="interest-edit-form" id="edit-form-<?php echo htmlspecialchars($interest['id']); ?>" style="display: none;">
                         <input type="hidden" name="action" value="edit">
-                        <input type="hidden" name="interest_id" value="<?php echo $index; ?>">
-                        <input type="text" name="edit_interest" value="<?php echo htmlspecialchars($interest['title']); ?>" required>
+                        <input type="hidden" name="interest_id" value="<?php echo htmlspecialchars($interest['id']); ?>">
+                        <input type="text" name="edit_interest" value="<?php echo htmlspecialchars($interest['name']); ?>" required>
                         <button type="submit" class="btn-save">Uložit</button>
-                        <button type="button" class="btn-cancel" onclick="toggleEditForm(<?php echo $index; ?>)">Zrušit</button>
+                        <button type="button" class="btn-cancel" onclick="toggleEditForm(<?php echo htmlspecialchars($interest['id']); ?>)">Zrušit</button>
                     </form>
                 </div>
             <?php endforeach; ?>
@@ -221,8 +181,8 @@ unset($_SESSION['message'], $_SESSION['messageType']);
     </form>
 
     <script>
-        function toggleEditForm(index) {
-            const form = document.getElementById('edit-form-' + index);
+        function toggleEditForm(id) {
+            const form = document.getElementById('edit-form-' + id);
             form.style.display = form.style.display === 'none' ? 'block' : 'none';
         }
     </script>
