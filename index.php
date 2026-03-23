@@ -12,6 +12,56 @@ function loadProfile(): array {
     return $data;
 }
 
+// helper to save profile data
+function saveProfile(array $profile): bool {
+    $json = json_encode($profile, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+    return file_put_contents('profile.json', $json) !== false;
+}
+
+// process form submission for new interest
+$message = '';
+$messageType = '';
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['new_interest'])) {
+    $newInterest = trim($_POST['new_interest']);
+    
+    if (empty($newInterest)) {
+        $message = 'Pole nesmí být prázdné.';
+        $messageType = 'error';
+    } else {
+        $profile = loadProfile();
+        $interests = $profile['interests'] ?? [];
+        
+        // check for duplicates (case-insensitive)
+        $interestExists = false;
+        foreach ($interests as $interest) {
+            if (strtolower($interest['title']) === strtolower($newInterest)) {
+                $interestExists = true;
+                break;
+            }
+        }
+        
+        if ($interestExists) {
+            $message = 'Tento zájem už existuje.';
+            $messageType = 'error';
+        } else {
+            // add new interest
+            $profile['interests'][] = [
+                'title' => $newInterest,
+                'description' => ''
+            ];
+            
+            if (saveProfile($profile)) {
+                $message = 'Zájem byl úspěšně přidán.';
+                $messageType = 'success';
+            } else {
+                $message = 'Chyba při ukládání zájemu.';
+                $messageType = 'error';
+            }
+        }
+    }
+}
+
 $profile = loadProfile();
 
 // provide defaults using null coalescing
@@ -36,12 +86,7 @@ if (!empty($interests)) {
 <head>
     <meta charset="UTF-8">
     <title>Profil</title>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 2rem; }
-        h1 { color: #333; }
-        ul { list-style-type: disc; margin-left: 1.5rem; }
-        li { margin: 0.3rem 0; }
-    </style>
+    <link rel="stylesheet" href="style.css">
 </head>
 <body>
     <h1><?php echo htmlspecialchars($name); ?></h1>
@@ -67,5 +112,18 @@ if (!empty($interests)) {
     <?php else: ?>
         <p><em>Žádné zájmy ani projekty nejsou k dispozici.</em></p>
     <?php endif; ?>
+
+    <h2>Přidat nový zájem</h2>
+    
+    <?php if (!empty($message)): ?>
+        <p class="message <?php echo htmlspecialchars($messageType); ?>">
+            <?php echo htmlspecialchars($message); ?>
+        </p>
+    <?php endif; ?>
+    
+    <form method="POST">
+        <input type="text" name="new_interest" placeholder="Zadejte nový zájem" required>
+        <button type="submit">Přidat zájem</button>
+    </form>
 </body>
 </html>
